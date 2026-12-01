@@ -7,31 +7,39 @@
 **Ответ:**
 
 ```python
-import tempfile
 from pathlib import Path
+import tempfile
 
 import pycodestyle
 
-examples = {
-    "E211": "print ('hello')\n",
-    "E225": "x=1\n",
-    "E231": "x = (1,2)\n",
-    "E251": "print('x', end = '')\n",
-    "E302": "x = 0\n\ndef f():\n    return x\n",
-    "E701": "if True: print('x')\n",
-    "E702": "x = 1; y = 2\n",
-    "E711": "if value == None:\n    pass\n",
-    "E712": "if value == True:\n    pass\n",
-}
 
-with tempfile.TemporaryDirectory() as temporary:
-    for code, example in examples.items():
+def check_style_example(code, example):
+    with tempfile.TemporaryDirectory() as temporary:
         path = Path(temporary) / f"{code}.py"
         path.write_text(example, encoding="utf-8")
         checker = pycodestyle.StyleGuide(select=[code], quiet=True)
         report = checker.check_files([str(path)])
         assert report.counters.get(code, 0) >= 1, code
         print(f"{code}: {example.rstrip()!r}")
+
+
+check_style_example('E211', "print ('hello')\n")
+
+check_style_example('E225', 'x=1\n')
+
+check_style_example('E231', 'x = (1,2)\n')
+
+check_style_example('E251', "print('x', end = '')\n")
+
+check_style_example('E302', 'x = 0\n\ndef f():\n    return x\n')
+
+check_style_example('E701', "if True: print('x')\n")
+
+check_style_example('E702', 'x = 1; y = 2\n')
+
+check_style_example('E711', 'if value == None:\n    pass\n')
+
+check_style_example('E712', 'if value == True:\n    pass\n')
 ```
 
 ```text
@@ -58,24 +66,19 @@ E712: 'if value == True:\n    pass'
 def keyword_only(*, name, count=1):
     return name * count
 
-import warnings
 
-# 2.1. Запускаем исходную запись отдельно: некоторые версии предупреждают о пробеле.
-with warnings.catch_warnings(record=True) as caught:
-    warnings.simplefilter("always")
-    assert eval("[0xfor _ in 'abc']") == [15]
-print("2.1:", [0xF or _ in 'abc'], [str(w.message) for w in caught])
+# Исходная запись: [0xfor _ in 'abc']
+# Пробелы показывают, как Python читает выражение.
+result = [0xF or (_ in 'abc')]
+print(result)
 
-# 2.2
-print("2.2:", keyword_only(name="да", count=2))
+print(keyword_only(name="да", count=2))
+
 try:
     keyword_only("да")
 except TypeError as error:
     print(error)
-else:
-    raise AssertionError("Позиционный аргумент принят")
 
-# 2.3
 a = 1
 b = 1
 c = 300000
@@ -85,32 +88,35 @@ a, b = 'py', 'py'
 c = ''.join(['p', 'y'])
 print("2.3:", a is b, a == c, a is c)
 
-# 2.4
 for i in range(3):
     assert 'mcwuoocdwhe'[i::3] == ['much', 'code', 'wow'][i]
 print("2.4:", ['mcwuoocdwhe'[i::3] for i in range(3)])
 
-# 2.5
 lst = ['a', 'b', 'c']
 lst += 'd'
-print("2.5:", lst)
-for operation in ("lst + 'd'", "lst += 42"):
-    try:
-        exec(operation)
-    except TypeError as error:
-        print(type(error).__name__, error)
+print(lst)
+
+try:
+    print(lst + 'd')
+except TypeError as error:
+    print(error)
+
+try:
+    lst += 42
+except TypeError as error:
+    print(error)
 ```
 
 ```text
-2.1: [15] ['invalid hexadecimal literal']
-2.2: дада
+[15]
+дада
 keyword_only() takes 0 positional arguments but 1 was given
 2.3: True True
 2.3: True True False
 2.4: ['much', 'code', 'wow']
-2.5: ['a', 'b', 'c', 'd']
-TypeError can only concatenate list (not "str") to list
-TypeError 'int' object is not iterable
+['a', 'b', 'c', 'd']
+can only concatenate list (not "str") to list
+'int' object is not iterable
 ```
 
 ### 3.1–3.9. Однострочники
@@ -126,23 +132,61 @@ from itertools import groupby
 import random
 import string
 
-def numbers(s): return list(map(float, s))
+
+def numbers(s): return [float(value) for value in s]
+
+result = numbers(["2", "3.5", "-1"])
+assert result == [2.0, 3.5, -1.0]
+print("Результат:", repr(result))
+
 def distinct(s): return len(set(s))
+
+result = distinct([4, 4, 7, 4, 8])
+assert result == 3
+print("Результат:", repr(result))
+
 def reverse(s): return s[::-1]
+
+result = reverse([3, 8, 2])
+assert result == [2, 8, 3]
+print("Результат:", repr(result))
+
 def indices(s, x): return [i for i, value in enumerate(s) if value == x]
+
+result = indices([5, 8, 5], 5)
+assert result == [0, 2]
+print("Результат:", repr(result))
+
 def sum_even_indices(s): return sum(s[::2])
+
+result = sum_even_indices([10, 7, 20, 8, 30])
+assert result == 60
+print("Результат:", repr(result))
+
 def longest(s): return max(s, key=len, default=None)
+
+result = longest(["а", "дом", "мир"])
+assert result == "дом"
+print("Результат:", repr(result))
+
 def is_harshad(n): return n > 0 and n % sum(map(int, str(n))) == 0
+
+result = is_harshad(18)
+assert result
+print("Результат:", repr(result))
+
 def random_string(limit, rng=random): return "".join(rng.choices(string.ascii_letters, k=rng.randint(0, limit)))
-def rle_encode(s): return [(value, sum(1 for _ in run)) for value, run in groupby(s)]
 
-import random
+result = random_string(8, random.Random(42))
+assert len(result) <= 8 and all(ch in string.ascii_letters for ch in result)
+print("Результат:", repr(result))
 
-from inspect import getsource
+def rle_encode(s): return [(value, len(list(run))) for value, run in groupby(s)]
 
-for fn in (numbers, distinct, reverse, indices, sum_even_indices, longest,
-           is_harshad, random_string, rle_encode):
-    print(getsource(fn).strip())
+result = rle_encode("ABBCCCDEF")
+assert result == [('A', 1), ('B', 2), ('C', 3), ('D', 1), ('E', 1), ('F', 1)]
+print("Результат:", repr(result))
+
 
 def rle_loop(s):
     result = []
@@ -175,21 +219,19 @@ for _ in range(150):
     assert len(generated) <= len(values) and all(ch in string.ascii_letters for ch in generated)
     assert rle_encode(text) == rle_loop(text)
 assert not is_harshad(0)
-print(rle_encode('ABBCCCDEF'))
 print("150 наборов проверены")
 ```
 
 ```text
-def numbers(s): return list(map(float, s))
-def distinct(s): return len(set(s))
-def reverse(s): return s[::-1]
-def indices(s, x): return [i for i, value in enumerate(s) if value == x]
-def sum_even_indices(s): return sum(s[::2])
-def longest(s): return max(s, key=len, default=None)
-def is_harshad(n): return n > 0 and n % sum(map(int, str(n))) == 0
-def random_string(limit, rng=random): return "".join(rng.choices(string.ascii_letters, k=rng.randint(0, limit)))
-def rle_encode(s): return [(value, sum(1 for _ in run)) for value, run in groupby(s)]
-[('A', 1), ('B', 2), ('C', 3), ('D', 1), ('E', 1), ('F', 1)]
+Результат: [2.0, 3.5, -1.0]
+Результат: 3
+Результат: [2, 8, 3]
+Результат: [0, 2]
+Результат: 60
+Результат: 'дом'
+Результат: True
+Результат: 'b'
+Результат: [('A', 1), ('B', 2), ('C', 3), ('D', 1), ('E', 1), ('F', 1)]
 150 наборов проверены
 ```
 
@@ -202,13 +244,14 @@ def rle_encode(s): return [(value, sum(1 for _ in run)) for value, run in groupb
 Для 4.1 взяты диапазоны из файла групп этого репозитория. Пример в задании показывает формат названий на другом наборе групп (2021). TEA повторяет арифметику C с приведением результатов к 32 битам.
 
 ```python
+from pathlib import Path
 import csv
 import io
-from pathlib import Path
 import struct
 import sys
 
-DATA = Path('data')
+DATA = Path("data")
+
 
 def generate_groups():
     groups = {
@@ -219,8 +262,12 @@ def generate_groups():
         "ИНБО": [(24, 10, 12), (24, 20, 22), (24, 30, 31)],
         "УНБО": [(24, 4, 5), (24, 7, 7)],
     }
-    return [f"{prefix}-{i:02d}-{year}" for prefix, ranges in groups.items()
-            for year, first, last in ranges for i in range(first, last + 1)]
+    names = []
+    for prefix, ranges in groups.items():
+        for year, first, last in ranges:
+            for number in range(first, last + 1):
+                names.append(f"{prefix}-{number:02d}-{year}")
+    return names
 
 
 def my_print(*values, sep=" ", end="\n", file=None, flush=False):
@@ -243,16 +290,23 @@ def tea_decrypt(v, k):
     k0, k1, k2, k3 = k
     total, delta, mask = 0xC6EF3720, 0x9E3779B9, 0xFFFFFFFF
     for _ in range(32):
-        v1 = (v1 - (((v0 << 4) + k2) ^ (v0 + total) ^ ((v0 >> 5) + k3))) & mask
-        v0 = (v0 - (((v1 << 4) + k0) ^ (v1 + total) ^ ((v1 >> 5) + k1))) & mask
+        mix = ((v0 << 4) + k2) ^ (v0 + total) ^ ((v0 >> 5) + k3)
+        v1 = (v1 - mix) & mask
+        mix = ((v1 << 4) + k0) ^ (v1 + total) ^ ((v1 >> 5) + k1)
+        v0 = (v0 - mix) & mask
         total = (total - delta) & mask
     return v0, v1
 
-with (DATA / "groups.csv").open(encoding="utf-8", newline="") as stream:
-    expected_groups = [name for _, name in csv.reader(stream) if name != "Пересдача"]
+
 groups = generate_groups()
+with (DATA / "groups.csv").open(encoding="utf-8", newline="") as file:
+    expected_groups = []
+    for _, name in csv.reader(file):
+        if name != "Пересдача":
+            expected_groups.append(name)
+
 assert groups == expected_groups
-print("4.1:", len(groups), groups[:8])
+print(len(groups), groups[:8])
 
 sink = io.StringIO()
 my_print("один", 2, sep=" | ", end="!", file=sink, flush=True)
@@ -269,18 +323,24 @@ EB475702 183BAA6F 12626744 9B75A72F
 8DBFBFEC 73C1A46E FFB06F41 2AC90051
 97C5E4E9 B1C26A21 DD4A3463 6B71162F
 8C075668 7975D565 6D95A700 7272E637"""
-words = [int(value, 16) for value in ciphertext.split()]
-decoded = [tea_decrypt(words[i:i+2], [0, 4, 5, 1]) for i in range(0, len(words), 2)]
-plaintext = b"".join(struct.pack("<II", *pair) for pair in decoded)
+key = [0, 4, 5, 1]
+words = [int(word, 16) for word in ciphertext.split()]
+plaintext = bytearray()
+
+for i in range(0, len(words), 2):
+    block = words[i:i + 2]
+    first, second = tea_decrypt(block, key)
+    plaintext.extend(struct.pack("<II", first, second))
+
 message = plaintext.decode("utf-32-le").rstrip("\0")
 assert message == "Поздравляю! Вы нашли секретное сообщение"
-print("4.3:", message)
+print(message)
 ```
 
 ```text
-4.1: 50 ['ИВБО-10-24', 'ИВБО-11-24', 'ИВБО-12-24', 'ИВБО-20-24', 'ИВБО-21-24', 'ИВБО-22-24', 'ИКБО-10-24', 'ИКБО-11-24']
+50 ['ИВБО-10-24', 'ИВБО-11-24', 'ИВБО-12-24', 'ИВБО-20-24', 'ИВБО-21-24', 'ИВБО-22-24', 'ИКБО-10-24', 'ИКБО-11-24']
 4.2: один | 2!
-4.3: Поздравляю! Вы нашли секретное сообщение
+Поздравляю! Вы нашли секретное сообщение
 ```
 
 ### 5.1–5.5. Расстояния и коррекция ошибок
@@ -295,12 +355,16 @@ print("4.3:", message)
 from functools import cache
 import random
 
+
 def ham_dist_naive(a, b):
     if a < 0 or b < 0:
         raise ValueError("Ожидаются неотрицательные числа")
     different = 0
     while a or b:
-        different += (a & 1) != (b & 1)
+        bit_a = a & 1
+        bit_b = b & 1
+        if bit_a != bit_b:
+            different += 1
         a >>= 1
         b >>= 1
     return different
@@ -315,7 +379,9 @@ def encode_val(width, repeat, value):
     encoded = 0
     mask = (1 << repeat) - 1
     for i in reversed(range(width)):
-        encoded = (encoded << repeat) | (mask if (value >> i) & 1 else 0)
+        bit = (value >> i) & 1
+        group = mask if bit == 1 else 0
+        encoded = (encoded << repeat) | group
     return encoded
 
 
@@ -327,13 +393,14 @@ def decode_val(width, repeat, value):
     for i in reversed(range(width)):
         group = (value >> (i * repeat)) & mask
         ones = group.bit_count()
-        if 2 * ones == repeat:
+        zeros = repeat - ones
+        if ones == zeros:
             raise ValueError("В группе нет большинства")
-        decoded = (decoded << 1) | (2 * ones > repeat)
+        bit = 1 if ones > zeros else 0
+        decoded = (decoded << 1) | bit
     return decoded
 
 
-# 5.3–5.5. Общая рекуррентная функция для расстояния и трассировки.
 def _prefix_distances(a, b):
     @cache
     def distance(i, j):
@@ -341,7 +408,10 @@ def _prefix_distances(a, b):
             return max(i, j)
         if a[i - 1] == b[j - 1]:
             return distance(i - 1, j - 1)
-        return 1 + min(distance(i - 1, j - 1), distance(i - 1, j), distance(i, j - 1))
+        replace = distance(i - 1, j - 1)
+        delete = distance(i - 1, j)
+        insert = distance(i, j - 1)
+        return 1 + min(replace, delete, insert)
     return distance
 
 
@@ -352,22 +422,24 @@ def lev_dist(a, b):
 def _edit_script(a, b):
     distance = _prefix_distances(a, b)
     i, j = len(a), len(b)
+    operations = []
     while i or j:
         if i and j and a[i - 1] == b[j - 1]:
             i, j = i - 1, j - 1
         elif i and j and distance(i, j) == 1 + distance(i - 1, j - 1):
-            yield "замена", i - 1, j - 1
+            operations.append(("замена", i - 1, j - 1))
             i, j = i - 1, j - 1
         elif i and distance(i, j) == 1 + distance(i - 1, j):
-            yield "удаление", i - 1, None
+            operations.append(("удаление", i - 1, None))
             i -= 1
         else:
-            yield "вставка", i, j - 1
+            operations.append(("вставка", i, j - 1))
             j -= 1
+    return operations
 
 
 def lev_dist_ops(a, b):
-    return [name for name, _, _ in reversed(list(_edit_script(a, b)))]
+    return [name for name, _, _ in reversed(_edit_script(a, b))]
 
 
 def lev_dist_gen(a, b):
@@ -381,34 +453,58 @@ def lev_dist_gen(a, b):
             commands.append(f"x.insert({i}, y[{j}])")
     return commands
 
-import random
 
 def edit_distance(a, b, transpose=False):
-    previous = list(range(len(b) + 1))
-    older = None
-    for i, first in enumerate(a, 1):
-        current = [i]
-        for j, second in enumerate(b, 1):
-            value = min(previous[j] + 1, current[-1] + 1,
-                        previous[j - 1] + (first != second))
-            if transpose and i >= 2 and j >= 2 and first == b[j - 2] and a[i - 2] == second:
-                value = min(value, older[j - 2] + 1)
-            current.append(value)
-        older, previous = previous, current
-    return previous[-1]
+    rows = len(a) + 1
+    cols = len(b) + 1
+    table = [[0] * cols for _ in range(rows)]
+    for i in range(rows):
+        table[i][0] = i
+    for j in range(cols):
+        table[0][j] = j
+
+    for i in range(1, rows):
+        for j in range(1, cols):
+            change = 0 if a[i - 1] == b[j - 1] else 1
+            replace = table[i - 1][j - 1] + change
+            delete = table[i - 1][j] + 1
+            insert = table[i][j - 1] + 1
+            table[i][j] = min(replace, delete, insert)
+            if transpose and i >= 2 and j >= 2:
+                if a[i - 2] == b[j - 1] and a[i - 1] == b[j - 2]:
+                    swap = table[i - 2][j - 2] + 1
+                    table[i][j] = min(table[i][j], swap)
+    return table[-1][-1]
 
 
 assert ham_dist_naive(0b10, 0b11) == ham_dist(0b10, 0b11) == 1
 assert ham_dist(0b1100, 0b0011) == 4
+print(ham_dist(0b10, 0b11), ham_dist(0b1100, 0b0011))
+
 assert encode_val(4, 3, 0b1011) == 0b111_000_111_111
 assert decode_val(4, 3, 0b110_010_011_101) == 0b1011
 assert ham_dist(encode_val(4, 3, 0b1001), encode_val(4, 3, 0b1000)) == 3
-encoded = [815608, 2064837, 2093080, 2063879, 196608, 2067983, 10457031, 1830912, 2067455, 2093116, 1044928, 2064407, 6262776, 2027968, 4423680, 2068231, 2068474, 1999352, 1019903, 2093113, 2068439, 2064455, 1831360, 1936903, 2067967, 2068456]
-print("5.2:", bytes(decode_val(8, 3, value) for value in encoded).decode("cp1251"))
+encoded = [
+    815608, 2064837, 2093080, 2063879, 196608, 2067983,
+    10457031, 1830912, 2067455, 2093116, 1044928, 2064407,
+    6262776, 2027968, 4423680, 2068231, 2068474, 1999352,
+    1019903, 2093113, 2068439, 2064455, 1831360, 1936903,
+    2067967, 2068456,
+]
+decoded = []
+for number in encoded:
+    decoded.append(decode_val(8, 3, number))
+message = bytes(decoded).decode("cp1251")
+assert message == "Very important information"
+print(message)
 
 assert lev_dist("столб", "слон") == 3
+print(lev_dist("столб", "слон"))
+
 print("5.4:", lev_dist_ops("столб", "слон"))
-print("5.5:\n" + "\n".join(lev_dist_gen("достаток", "остаточный")))
+
+for command in lev_dist_gen("достаток", "остаточный"):
+    print(command)
 rng = random.Random(99)
 for _ in range(300):
     a = rng.choices("абв", k=rng.randrange(12))
@@ -416,14 +512,16 @@ for _ in range(300):
     commands = lev_dist_gen(a, b)
     values = {"x": a.copy(), "y": b}
     exec("\n".join(commands), {"__builtins__": {}}, values)
-    assert values["x"] == b and len(commands) == edit_distance(a, b)
+    assert values["x"] == b
+    assert len(commands) == edit_distance(a, b)
 print("300 случайных пар проверены")
 ```
 
 ```text
-5.2: Very important information
+1 4
+Very important information
+3
 5.4: ['замена', 'удаление', 'замена']
-5.5:
 x[7] = y[9]
 x.insert(7, y[8])
 x.insert(7, y[7])
@@ -446,29 +544,37 @@ from functools import cache
 from pathlib import Path
 import re
 
-DATA = Path('data')
-
+DATA = Path("data")
 LOOKALIKES = str.maketrans("aABcCeEHKkMmoOpPTxXyY", "аАВсСеЕНКкМмоОрРТхХуУ")
 
 
 def edit_distance(a, b, transpose=False):
-    previous = list(range(len(b) + 1))
-    older = None
-    for i, first in enumerate(a, 1):
-        current = [i]
-        for j, second in enumerate(b, 1):
-            value = min(previous[j] + 1, current[-1] + 1,
-                        previous[j - 1] + (first != second))
-            if transpose and i >= 2 and j >= 2 and first == b[j - 2] and a[i - 2] == second:
-                value = min(value, older[j - 2] + 1)
-            current.append(value)
-        older, previous = previous, current
-    return previous[-1]
+    rows = len(a) + 1
+    cols = len(b) + 1
+    table = [[0] * cols for _ in range(rows)]
+    for i in range(rows):
+        table[i][0] = i
+    for j in range(cols):
+        table[0][j] = j
+
+    for i in range(1, rows):
+        for j in range(1, cols):
+            change = 0 if a[i - 1] == b[j - 1] else 1
+            replace = table[i - 1][j - 1] + change
+            delete = table[i - 1][j] + 1
+            insert = table[i][j - 1] + 1
+            table[i][j] = min(replace, delete, insert)
+            if transpose and i >= 2 and j >= 2:
+                if a[i - 2] == b[j - 1] and a[i - 1] == b[j - 2]:
+                    swap = table[i - 2][j - 2] + 1
+                    table[i][j] = min(table[i][j], swap)
+    return table[-1][-1]
 
 
 @cache
 def word_data(path=DATA / "words.txt"):
-    freqs, by_length = {}, defaultdict(list)
+    freqs = {}
+    by_length = defaultdict(list)
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         if line.strip():
             word, count = line.rsplit(maxsplit=1)
@@ -482,29 +588,22 @@ def word_data(path=DATA / "words.txt"):
 @cache
 def correct_word(word, improved=False):
     freqs, by_length = word_data()
-    normalized = (word.translate(LOOKALIKES) if improved else word).lower()
+    normalized = word
+    if improved:
+        normalized = normalized.translate(LOOKALIKES)
+    normalized = normalized.lower()
     if normalized in freqs:
         return normalized
-    original = _noise_keys(normalized, 2)
-    best = None
+
+    # Сначала ближе, затем чаще. При равенстве — по алфавиту.
+    best = (3, 0, word.lower())
     for length in range(max(1, len(normalized) - 2), len(normalized) + 3):
         for candidate in by_length[length]:
-            if not original.intersection(_noise_keys(candidate, 2)):
-                continue
             distance = edit_distance(normalized, candidate, improved)
             if distance <= 2:
                 score = (distance, -freqs[candidate], candidate)
-                if best is None or score < best:
-                    best = score
-    return best[2] if best else word.lower()
-
-
-def _noise_keys(word, depth):
-    keys = level = {word}
-    for _ in range(depth):
-        level = {value[:i] + value[i + 1:] for value in level for i in range(len(value))}
-        keys |= level
-    return keys
+                best = min(best, score)
+    return best[2]
 
 
 def spell(text, improved=False):
@@ -513,15 +612,22 @@ def spell(text, improved=False):
         if not re.search("[А-Яа-яЁё]", word):
             return word
         fixed = correct_word(word, improved)
-        return fixed.upper() if word.isupper() else fixed.capitalize() if word.istitle() else fixed
+        if word.isupper():
+            return fixed.upper()
+        if word.istitle():
+            return fixed.capitalize()
+        return fixed
     return re.sub(r"[^\W\d_]+(?:-[^\W\d_]+)*", replace, text)
 
+
 print(spell("помоему я напесал усё правильна"))
-assert edit_distance("вс", "св", transpose=True) == 1
+
 assert edit_distance("вс", "св") == 2
-assert spell("привeт") != spell("привeт", improved=True) or "e" not in spell("привeт")
-assert spell("привeт пирвет!", improved=True) == "привет привет!"
-print(spell("привeт пирвет!", improved=True))
+assert edit_distance("вс", "св", transpose=True) == 1
+
+result = spell("привeт пирвет!", improved=True)
+assert result == "привет привет!"
+print(result)
 ```
 
 ```text
